@@ -1,7 +1,29 @@
 ## analyse leaf nutrient data
 
+## notes 2026-12-15
+##' deciding to remove the intermediate samples from analysis as these 
+##' are live only and are in different densities. These are therefore not a
+##'  good comparison to the other samples 
+
+##' split into diff streams
+##'   leaf nutrients predict interactions
+##'     leaf delta 13C as predictor of interaction strength/direction
+##'     leaf %N as a predictor of interaction strength/direction
+##'   
+##'   leaf nutrients vary by treatment
+##'     leaf %N as the response to microbe + water treatments (and density)
+##'     
+##'     delta 13C as the response to density (within intermediate Tx only)
+##'     leaf %N as the response to density
+
+##' does it make sense to include density 0 for the AII models?
+##' I think it doesn't, unfortunately. it's fair game for nutrients alone
+##' but dens 0 si not really a meaningful AII. 
+
+
 # Set up ----------------------
 library(car)
+library(cowplot)
 
 ## read in data
 source("1_data_cleaning/clean_CN_dat.R")
@@ -20,7 +42,8 @@ CN_final2 = CN_final %>%
     microbe = ifelse(
       microbe == 1, 
       "Live", 
-      "Sterilized")
+      "Sterilized"),
+    ACAM = as.numeric(ACAM)
     )
 
 CN_AII = left_join(
@@ -31,113 +54,82 @@ CN_AII = left_join(
     "block",
     "water",
     "microbe",
-    "rep")
+    "rep", 
+    "ACAM")
   )
 
-# models ---------------
-##' Under water stress: interaction should be more competitive when 
-##' there is greater water stress evident in leaves 
-##' 
-##' 
-##' – this could be 
-##' an overall relationship or an interaction between water treatment 
-##' and water stress? – i.e. we may only see this relationship in low
-##' water environment
-##' 
-##' DON'T use AIC for hypothesis testing
-##' could instead use anova() to test hypotheses between models?
+# int by nutr ----------
+## check assumptions 
+## select only the data needed
+nut_int = CN_AII %>%
+  filter(water != "Intermediate",
+         !is.na(WtN),
+         ACAM != 0)
 
-## check assumptions ---------
+hist(nut_int$NIntA)
 
-
-## run models ----------------
-m1 = lm(
+## run models 
+## is water stress related to interaction coefficient? 
+min1 = lm(
   NIntA ~ delta13C + water + num.bg.indiv + microbe, 
-  data = CN_AII
+  data = nut_int
 )
-summary(m1)
-Anova(m1, type = 2)
+summary(min1)
+Anova(min1, type = 2)
 
-## what to plot? 
-## relationship between delta13C and interaction coeff
-## relationship between water treatment and interaction coeff
-## relationship between density and interaction coeff
-
-m2 = lm(
-  NIntA ~ WtN*water + microbe + num.bg.indiv, 
-  data = CN_AII
+## is leaf N related to interaction coefficients?
+min2 = lm(
+  NIntA ~ CN + water + microbe + num.bg.indiv, 
+  data = nut_int
 )
-summary(m2)
-Anova(m2, type = 3)
+summary(min2)
+Anova(min2, type = 2)
 
 
-m3 = lm(
-  WtN ~ water*microbe + num.bg.indiv,
-  data = CN_AII
+# nutr by trts ------------------
+nut_trt = CN_AII %>%
+  filter(water != "Intermediate",
+         !is.na(WtN))
+
+hist(nut_int$CN)
+hist(nut_int$delta13C)
+
+## does leaf CN vary between water  & microbe treatments?
+mnt3 = lm(
+  CN ~ water * microbe + num.bg.indiv,
+  data = nut_int
 )
+summary(mnt3)
+Anova(mnt3, type = 3)
 
-summary(m3)
-Anova(m3, type = 2)
+## does leaf delta13C vary between water  & microbe treatments?
+mnt4 = lm(
+  delta13C ~ water * microbe + num.bg.indiv,
+  data = nut_int
+)
+summary(mnt4)
+Anova(mnt4, type = 3)
 
-# plots -----------------------
-## panel a ------
-a = ggplot(CN_AII, aes(x=ACAM.x, y=NIntA)) +
-  geom_point(aes(color = water)) +
-  geom_hline(yintercept = 0, linetype = "dashed") +
-  stat_smooth(method = "lm", color = "black") +
-  scale_color_manual(values = c("#70a494",  "#f3d0ae", "#de8a5a")) +
-  ylab("Interaction Index") +
-  xlab("Legume Density") +
-  labs(color = "Water") +
-  theme(text = element_text(size=13))
+# dens by nutr ---------------
+##'     delta 13C as the response to density (within intermediate Tx only)
+##'     leaf CN as the response to density
 
-## panel b ------
-b = ggplot(CN_AII, aes(x=delta13C, y=NIntA)) +
-  geom_point(aes(color = water)) +
-  geom_hline(yintercept = 0, linetype = "dashed") +
-  stat_smooth(method = "lm", color = "black") +
-  scale_color_manual(values = c("#70a494",  "#f3d0ae", "#de8a5a")) +
-  ylab("Interaction Index") +
-  xlab("Delta 13C") +
-  labs(color = "Water") +
-  theme(text = element_text(size=13))
+## filter data 
+dens_int = CN_AII %>%
+  filter(water == "Intermediate",
+         !is.na(WtN))
 
-## panel c ------
-c = ggplot(CN_AII, aes(x=WtN, y=NIntA)) +
-  geom_point(aes(color = water)) +
-  geom_hline(yintercept = 0, linetype = "dashed") +
-  #stat_smooth(method = "lm", color = "black") +
-  scale_color_manual(values = c("#70a494",  "#f3d0ae", "#de8a5a")) +
-  ylab("Interaction Index") +
-  xlab("Leaf % N") +
-  labs(color = "Water") +
-  theme(text = element_text(size=13))
+## model ---------------------
+## model water stress by density
+md1 = lm(delta13C ~ ACAM, data = dens_int)
+summary(md1)
+Anova(md1)
 
-## panel d ------
-d = ggplot(CN_AII, aes(x=water, y=WtN)) +
-  geom_boxplot(aes(color = water)) +
-  geom_jitter(aes(color = water), alpha = 0.5) +
-  geom_hline(yintercept = 0, linetype = "dashed") +
-  stat_smooth(method = "lm", color = "black") +
-  scale_color_manual(values = c("#70a494",  "#f3d0ae", "#de8a5a")) +
-  ylab("Leaf % N") +
-  xlab("Water Treatment") +
-  labs(color = "Water") +
-  theme(text = element_text(size=13))
-## Don't separate by microbe because this is not significant.
+## model leaf %N by density
+md2 = lm(CN ~ ACAM, data = dens_int)
+summary(md2)
+Anova(md2)
 
-ggarrange(
-  a, b, c, d, 
-  common.legend = T,
-  labels = "auto",
-  legend = "bottom"
-  )
-
-ggsave("../outputs/figures/Autumn_2026/Fig6_leaf_nutrient_AII.png",
-       width = 7, 
-       height = 6, 
-       bg = "white"
-       )
 
 # Clean Env ####
 rm(m1, m2, CN_clean, CN_final, CN_final2, test)
