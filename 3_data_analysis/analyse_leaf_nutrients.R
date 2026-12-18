@@ -8,7 +8,7 @@
 ##' split into diff streams
 ##'   leaf nutrients predict interactions
 ##'     leaf delta 13C as predictor of interaction strength/direction
-##'     leaf %N as a predictor of interaction strength/direction
+##'     leaf CN as a predictor of interaction strength/direction
 ##'   
 ##'   leaf nutrients vary by treatment
 ##'     leaf %N as the response to microbe + water treatments (and density)
@@ -94,6 +94,10 @@ nut_trt = CN_AII %>%
 hist(nut_int$CN)
 hist(nut_int$delta13C)
 
+nut_trt %>%
+  group_by(water, microbe, ACAM) %>%
+  summarise(n_reps = n())
+
 ## does leaf CN vary between water  & microbe treatments?
 mnt3 = lm(
   CN ~ water * microbe + num.bg.indiv,
@@ -119,17 +123,25 @@ dens_int = CN_AII %>%
   filter(water == "Intermediate",
          !is.na(WtN))
 
+hist(dens_int$delta13C)
+hist(dens_int$CN)
+unique(dens_int$ACAM)
+
+dens_int %>%
+  group_by(water, microbe, ACAM) %>%
+  summarise(n_reps = n())
+
+
 ## model ---------------------
 ## model water stress by density
-md1 = lm(delta13C ~ ACAM, data = dens_int)
+md1 = lm(delta13C ~ num.bg.indiv, data = dens_int)
 summary(md1)
 Anova(md1)
 
-## model leaf %N by density
-md2 = lm(CN ~ ACAM, data = dens_int)
+## model leaf CN by density
+md2 = lm(CN ~ num.bg.indiv, data = dens_int)
 summary(md2)
 Anova(md2)
-
 
 # Clean Env ####
 rm(m1, m2, CN_clean, CN_final, CN_final2, test)
