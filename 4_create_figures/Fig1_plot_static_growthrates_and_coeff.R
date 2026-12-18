@@ -15,6 +15,7 @@
 library(tidyverse)
 library(ggpubr)
 library(cowplot)
+library(patchwork)
 
 theme_set(theme_classic())
 
@@ -45,11 +46,11 @@ mAGR = gr_df %>%
   filter(focal == "ACAM") %>%
   group_by(water.text, soil, type) %>%
   summarise(mean_gr = mean(growth_rate)) %>%
-  mutate(type2 = ifelse(type == "Intrinsic", "λ", "r"))
+  mutate(type2 = ifelse(type == "Intrinsic", "Intrinsic (λ)", "Invasion (r)"))
 
 aigr = gr_df %>%
   filter(focal == "ACAM") %>%
-  mutate(type2 = ifelse(type == "Intrinsic", "λ", "r")) %>%
+  mutate(type2 = ifelse(type == "Intrinsic", "Intrinsic (λ)", "Invasion (r)")) %>%
   mutate(int = interaction(soil, type2)) %>%
   ggplot(aes(x=water.text, y=growth_rate, group = interaction(soil, type2), 
              shape = type2, linetype = type2, color = soil)) +
@@ -68,25 +69,26 @@ aigr = gr_df %>%
   
   labs(fill = "Soil", color = "Soil", shape = "Growth Rate", 
        linetype = "Growth Rate") +
-  ylab("ln(Nt+1/Nt)") +
+  ylab(expression("Growth rate " * ln(N[t+1]/N[t]))) +
   xlab(NULL) +
   guides(fill = guide_legend("Soil", override.aes = list(shape = 21))) +
   guides(shape = guide_legend("Growth Rate", override.aes = list(size = 4))) +
   theme(text = element_text(size=13.5)) +
   scale_linetype_manual(values = c("dotted", "solid")) +
   ggtitle("A. americanus") +
-  theme(plot.title = element_text(face = "italic"))
+  theme(plot.title = element_text(face = "italic")) +
+  theme(legend.position = "none")
 
 ### brho ####
 mBGR = gr_df %>%
   filter(focal == "BRHO") %>%
   group_by(water.text, soil, type) %>%
   summarise(mean_gr = mean(growth_rate)) %>%
-  mutate(type2 = ifelse(type == "Intrinsic", "λ", "r"))
-
+  mutate(type2 = ifelse(type == "Intrinsic", "Intrinsic (λ)", "Invasion (r)"))
+  
 bigr = gr_df %>%
   filter(focal == "BRHO") %>%
-  mutate(type2 = ifelse(type == "Intrinsic", "λ", "r")) %>%
+  mutate(type2 = ifelse(type == "Intrinsic", "Intrinsic (λ)", "Invasion (r)")) %>%
   mutate(int = interaction(soil, type2)) %>%
   ggplot(aes(x=water.text, y=growth_rate, group = interaction(soil, type2), 
              shape = type2, linetype = type2, color = soil)) +
@@ -110,7 +112,8 @@ bigr = gr_df %>%
   guides(shape = "none") +
   scale_linetype_manual(values = c("dotted", "solid")) +
   ggtitle("B. hordeaceus") +
-  theme(plot.title = element_text(face = "italic"))
+  theme(plot.title = element_text(face = "italic")) +
+  theme(legend.position = "none")
 
 ### put together ####
 grs = ggarrange(aigr, bigr, ncol = 2, nrow = 1, legend = "right", align = "h", 
@@ -153,11 +156,12 @@ aa = acam %>%
     size = 2.5,
     shape = 21, aes(fill = soil)) +
   geom_hline(yintercept = 0, linetype = "dashed") +
-  ylab("α_ii") +
+  ylab(expression(alpha[aa])) +
   xlab(NULL)  +
   labs(fill = "Soil", color = "Soil") +
   theme(text = element_text(size=13.5)) +
-  coord_cartesian(ylim = c(-0.085, 0.021))
+  coord_cartesian(ylim = c(-0.085, 0.021)) +
+  theme(legend.position = "none")
 
 
 ### brho inter ####
@@ -193,13 +197,15 @@ ba = brho %>%
     col = "black",
     size = 2.5,
     shape = 21, aes(fill = soil)) +
-  ylab("α_ji") +
+  #ylab("α_ji") +
+  ylab(expression(alpha[ba])) +
   xlab(NULL)  +
   labs(fill = "Soil", color = "Soil") +
   geom_hline(yintercept = 0, linetype = "dashed") +
   theme(text = element_text(size=13.5)) +
       #  axis.text.x=element_blank()) +
-  coord_cartesian(ylim = c(-0.085, 0.021))
+  coord_cartesian(ylim = c(-0.085, 0.021)) +
+  theme(legend.position = "none")
 
 ### acam inter ####
 ## calculate mean acam INTERspecific interaction value
@@ -217,7 +223,7 @@ ab = acam %>%
          water.text = fct_relevel(water.text, "Low", "Int", "High")) %>%
   
   ggplot(aes(x = water.text, y=alpha_brho )) +
-  geom_point(alpha = 0.15, color = "#565656") +
+  geom_point(alpha = 0.15, color = "#020202") +
   geom_line(data = mAB, aes(x=water.text, y=mean_alpha, group = 1)) +
   stat_summary(
     fun = "mean",        
@@ -225,7 +231,8 @@ ab = acam %>%
     col = "black",
     size = 2.5,
     shape = 21, fill = "white") +
-  ylab("α_ij") +
+  #ylab("α_ij") +
+  ylab(expression(alpha[ab])) +
   xlab(NULL)  +
   geom_hline(yintercept = 0, linetype = "dashed") +
   theme(text = element_text(size=13.5)) +
@@ -248,7 +255,7 @@ bb = brho %>%
          water.text = fct_relevel(water.text, "Low", "Int", "High")) %>%
   
   ggplot(aes(x = water.text, y=alpha_brho )) +
-  geom_point(alpha = 0.15, color = "#565656") +
+  geom_point(alpha = 0.15, color = "#020202") +
   geom_line(data = mBB, aes(x=water.text, y=mean_alpha, group = 1)) +
   stat_summary(
     fun = "mean",        
@@ -256,31 +263,67 @@ bb = brho %>%
     col = "black",
     size = 2.5,
     shape = 21, fill = "white") +
-  ylab("α_jj") +
+  #ylab("α_jj") +
+  ylab(expression(alpha[bb])) +
   xlab(NULL)  +
   geom_hline(yintercept = 0, linetype = "dashed") +
   theme(text = element_text(size=13.5)) +
   coord_cartesian(ylim = c(-0.085, 0.021))
 
 ### put together ####
-grs = ggarrange(aigr, bigr, ncol = 2, nrow = 1, legend = "right", align = "h", 
-                labels = "auto", common.legend = T)
 
-alph = ggarrange(aa, ab, bb, ba, ncol = 4, nrow = 1, common.legend = TRUE, 
-          legend = "none", align = "h", labels = c("c", "d", "e", "f"))
+# 1. Extract both legends from aigr
+legend = cowplot::get_legend(
+  aigr + theme(legend.position = "right")
+)
+
+# 2. Remove legends from ALL panels
+aigr2 = aigr + theme(legend.position = "none")
+bigr2 = bigr + theme(legend.position = "none")
+
+aa2 = aa + theme(legend.position = "none")
+ab2 = ab + theme(legend.position = "none")
+bb2 = bb + theme(legend.position = "none")
+ba2 = ba + theme(legend.position = "none")
+
+# 3. Arrange panels using your existing design
+design = "
+AABB
+AABB
+CDEF
+"
+
+panels = wrap_plots(
+  A = aigr2,
+  B = bigr2,
+  C = aa2,
+  D = ab2,
+  E = bb2,
+  F = ba2,
+  design = design
+)
+
+# 4. Add the single legend to the right
+fig1 = panels | patchwork::wrap_elements(full = legend)
+
+fig1 = fig1 +
+  plot_layout(widths = c(5, 1))
+
+fig1
+
+# Add shared x-axis label
+fig1 = ggdraw() +
+  draw_plot(fig1, x = 0, y = 0.06, width = 1, height = 0.94) +
+  draw_label("Water treatment", x = 0.5, y = 0.025, size = 13.5)
 
 
-plot_grid(grs, alph, nrow = 2, align = "v", rel_heights = c(1, 0.5))
-
-ggsave("../outputs/figures/Fig1_static_microbe_MCT_and_params.png", 
-       width = 10, height = 6, bg = "white")
-
-
-a3 = ggarrange(aa, ab, common.legend = T, legend = "none")
-
-ggarrange(aigr, a3, common.legend = T, ncol = 1, nrow = 2)
-
-plot_grid(aigr, a3, nrow = 2)
+ggsave(
+  "../outputs/figures/Dec2026_final/Fig2_static_microbe_MCT_and_params.png",
+  plot = fig1,
+  width = 10, 
+  height = 6, 
+  bg = "white"
+)
 
 
 # Talk Figs ####
