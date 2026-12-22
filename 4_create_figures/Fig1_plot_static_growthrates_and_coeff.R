@@ -230,7 +230,7 @@ ab = acam %>%
     geom = "point",
     col = "black",
     size = 2.5,
-    shape = 21, fill = "white") +
+    shape = 21, fill = "black") +
   #ylab("α_ij") +
   ylab(expression(alpha[ab])) +
   xlab(NULL)  +
@@ -262,7 +262,7 @@ bb = brho %>%
     geom = "point",
     col = "black",
     size = 2.5,
-    shape = 21, fill = "white") +
+    shape = 21, fill = "black") +
   #ylab("α_jj") +
   ylab(expression(alpha[bb])) +
   xlab(NULL)  +
@@ -292,18 +292,28 @@ AABB
 AABB
 CDEF
 "
+# Function to add panel labels
+add_tag = function(p, label) {
+  p +
+    labs(tag = label) +
+    theme(
+      plot.tag = element_text(size = 14, face = "bold"),
+      plot.tag.position = c(0.05, 1)
+    )
+}
 
+# Arrange panels
 panels = wrap_plots(
-  A = aigr2,
-  B = bigr2,
-  C = aa2,
-  D = ab2,
-  E = bb2,
-  F = ba2,
+  A = add_tag(aigr2, "a"),
+  B = add_tag(bigr2, "b"),
+  C = add_tag(aa2, "c"),
+  D = add_tag(ab2, "d"),
+  E = add_tag(bb2, "e"),
+  F = add_tag(ba2, "f"),
   design = design
 )
 
-# 4. Add the single legend to the right
+# Add legend
 fig1 = panels | patchwork::wrap_elements(full = legend)
 
 fig1 = fig1 +
