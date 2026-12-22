@@ -65,7 +65,8 @@ b_sig = alpha_sig %>%
       color = water.text),
     linewidth = 0.75
     ) +
-  ylab("α_ji") +
+  #ylab("α_ji") +
+  ylab(expression(alpha[ba])) +
   xlab("Legume Density") +
   labs(color = "Water Level") +
   theme(text = element_text(size=13)) +
@@ -110,7 +111,8 @@ a_sig = alpha_sig %>%
       color = water.text),
     linewidth = 0.75
     ) +
-  ylab("α_ij") +
+  #ylab("α_ij") +
+  ylab(expression(alpha[ab])) +
   xlab("Grass Density") +
   labs(color = "Water Level") +
   theme(text = element_text(size=13)) +
@@ -120,9 +122,9 @@ a_sig = alpha_sig %>%
 ggarrange(b_sig, a_sig, common.legend = T, legend = "bottom", labels = "auto", align = "hv", ncol = 1)
 
 ggsave(
-  "../outputs/figures/Autumn_2026/Fig3_dens_env_interactions_sigonly.png",
-  width = 4.5, 
-  height = 6, 
+  "../outputs/figures/Dec2026_final//Fig3_dens_env_interactions_sigonly.png",
+  width = 3.5, 
+  height = 5.75, 
   bg = "white"
   )
 #2.5/3.5
